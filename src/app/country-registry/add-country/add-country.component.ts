@@ -7,9 +7,7 @@ import {
 } from '@angular/core';
 import { NgForm } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import axios from 'axios';
 import { CountriesData } from 'countries-map';
-import { environment } from 'environments/environment';
 import * as moment from 'moment';
 import decode from 'jwt-decode';
 
@@ -33,7 +31,10 @@ import {
   ServiceProxy,
 } from 'shared/service-proxies/service-proxies';
 import { ThrowStmt } from '@angular/compiler';
-import { HttpClient } from '@angular/common/http';
+import {
+  COUNTRY_SYNC_FAILED_MESSAGE,
+  CountrySyncService,
+} from 'app/shared/country-sync.service';
 
 @Component({
   selector: 'app-add-country',
@@ -62,7 +63,6 @@ export class AddCountryComponent implements OnInit, AfterViewInit {
   editCountryId: any;
   isNewCountry = true;
   arr: any[] = [];
-  url = environment.baseSyncAPI + '/countryone';
   selectCountry = 'Select a Country';
   selectedCountryCode: string;
   selectedMapCountry: any;
@@ -83,7 +83,7 @@ export class AddCountryComponent implements OnInit, AfterViewInit {
     private messageService: MessageService,
     private confirmationService: ConfirmationService,
     private countryProxy: CountryControllerServiceProxy,
-    private http: HttpClient,
+    private countrySync: CountrySyncService,
   ) { }
 
   ngAfterViewInit(): void {
@@ -284,8 +284,8 @@ export class AddCountryComponent implements OnInit, AfterViewInit {
               detail: 'Successfully created the country',
 
             });
-            setTimeout(async () => {
-              await this.http.post<any[]>(this.url, res).subscribe();
+            setTimeout(() => {
+              this.syncCountryToCountryPortal(res.id);
               this.router.navigate(['/country-registry']);
             }, 1000);
           },
@@ -356,8 +356,8 @@ export class AddCountryComponent implements OnInit, AfterViewInit {
                 summary: 'Success.',
                 detail: 'Successfully updated the country',
               });
-              setTimeout(async () => {
-                await this.http.post<any[]>(this.url, res).subscribe();
+              setTimeout(() => {
+                this.syncCountryToCountryPortal(res.id);
                 this.onBackClick();
               }, 1000);
             },
@@ -395,7 +395,7 @@ export class AddCountryComponent implements OnInit, AfterViewInit {
 
             reject: () => { },
           });
-          await this.http.post<any[]>(this.url, res).subscribe();
+          this.syncCountryToCountryPortal(res.id);
         },
         (err) => {
           this.messageService.add({
@@ -406,7 +406,12 @@ export class AddCountryComponent implements OnInit, AfterViewInit {
           });
         },
       );
-    await axios.get(this.url);
+  }
+
+  private syncCountryToCountryPortal(id: number): void {
+    this.countrySync.syncCountry(id).subscribe({
+      error: () => this.messageService.add(COUNTRY_SYNC_FAILED_MESSAGE),
+    });
   }
 
   onBackClick() {

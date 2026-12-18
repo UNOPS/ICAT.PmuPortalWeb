@@ -6,6 +6,5 @@ export const environment = {
   baseUrlAPIDocdownloadAPI:
     'https://icat-pmuportalservice-qa-2sshj5de3a-ey.a.run.app/document/downloadDocument', // PMU Portal Service URL + /document/downloadDocument
   countryServiceUrl: 'https://icat-pmuportalservice-qa-2sshj5de3a-ey.a.run.app/country-profile', // PMU Portal Service URL + /country-profile
-  baseSyncAPI: 'https://icat-countryscheduler-qa-2sshj5de3a-ey.a.run.app', // Country Scheduler URL
   baseUrlCountryAPI: 'https://icat-countryportalservice-qa-2sshj5de3a-ey.a.run.app', // Country Portal Service URL
 };

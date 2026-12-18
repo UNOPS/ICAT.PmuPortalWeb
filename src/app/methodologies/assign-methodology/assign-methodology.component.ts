@@ -6,8 +6,6 @@ import {
 } from '@angular/core';
 import { NgForm } from '@angular/forms';
 import { Router } from '@angular/router';
-import axios from 'axios';
-import { environment } from 'environments/environment';
 import { TreeNode } from 'primeng/api';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import decode from 'jwt-decode';
@@ -26,7 +24,10 @@ import {
   Sector,
   ServiceProxy,
 } from 'shared/service-proxies/service-proxies';
-import { HttpClient } from '@angular/common/http';
+import {
+  COUNTRY_SYNC_FAILED_MESSAGE,
+  CountrySyncService,
+} from 'app/shared/country-sync.service';
 
 interface City {
   name: string;
@@ -63,7 +64,7 @@ export class AssignMethodologyComponent implements OnInit, AfterViewInit {
     private cdr: ChangeDetectorRef,
     private router: Router,
     private messageService: MessageService,
-    private http: HttpClient,
+    private countrySync: CountrySyncService,
   ) {}
   ngAfterViewInit(): void {
     this.cdr.detectChanges();
@@ -149,12 +150,17 @@ export class AssignMethodologyComponent implements OnInit, AfterViewInit {
       });
   }
 
+  private syncCountryMethodologiesToCountryPortal(id: number): void {
+    this.countrySync.syncCountryMethodologies(id).subscribe({
+      error: () => this.messageService.add(COUNTRY_SYNC_FAILED_MESSAGE),
+    });
+  }
+
   onBackClick() {
     this.router.navigate(['/dashboard']);
   }
 
   async saveClick() {
-    let url = environment.baseSyncAPI + '/methodologies';
 
     await this.oldCountryMeth.forEach(async (old) => {
       old.isActive = 2;
@@ -207,9 +213,9 @@ export class AssignMethodologyComponent implements OnInit, AfterViewInit {
         summary: 'Success.',
         detail: 'Methodologies have been assigned successfully',
       });
-      setTimeout(async () => {
+      setTimeout(() => {
         this.router.navigate(['/methodologies']);
-        await this.http.post<any[]>(url, this.country).subscribe();
+        this.syncCountryMethodologiesToCountryPortal(this.country.id);
       }, 750);
     }, 1000);
   }
