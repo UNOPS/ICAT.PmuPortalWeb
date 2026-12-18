@@ -7,7 +7,6 @@ import {
   Output,
 } from '@angular/core';
 import { Router } from '@angular/router';
-import axios from "axios";
 import {
   LearningMaterialControllerServiceProxy,
   ServiceProxy,
@@ -25,7 +24,10 @@ import { ConfirmationService, MessageService } from 'primeng/api';
 import { environment } from 'environments/environment';
 import decode from 'jwt-decode';
 import * as moment from 'moment';
-import { HttpClient } from '@angular/common/http';
+import {
+  COUNTRY_SYNC_FAILED_MESSAGE,
+  CountrySyncService,
+} from 'app/shared/country-sync.service';
 @Component({
   selector: 'app-learning-material',
   templateUrl: './learning-material.component.html',
@@ -58,7 +60,6 @@ export class LearningMaterialComponent implements OnInit, AfterViewInit {
   proposeDateofCommence: Date;
   isLoading: boolean = false;
 
-  url = environment.baseSyncAPI + '/lerninigMeterialOne';
 
   checked: boolean = false;
   sectorList: Sector[] = [];
@@ -109,7 +110,7 @@ export class LearningMaterialComponent implements OnInit, AfterViewInit {
     private cdr: ChangeDetectorRef,
     private serviceProxy: ServiceProxy,
     private messageService: MessageService,
-    private http: HttpClient,
+    private countrySync: CountrySyncService,
   ) {
     
   }
@@ -251,13 +252,19 @@ export class LearningMaterialComponent implements OnInit, AfterViewInit {
 
           this.serviceProxy
             .createOneBaseLearningMaterialControllerLearningMaterial(lm)
-            .subscribe(async (res: any) => {
-              await this.http.post<any[]>(this.url, res).subscribe();
+            .subscribe((res: any) => {
+              this.syncLearningMaterialToCountryPortal(res.id);
               this.count = 0;
               this.loadgridData();
             });
         });
     }, 1000);
+  }
+
+  private syncLearningMaterialToCountryPortal(id: number): void {
+    this.countrySync.syncLearningMaterial(id).subscribe({
+      error: () => this.messageService.add(COUNTRY_SYNC_FAILED_MESSAGE),
+    });
   }
 
   loadgridData = () => {

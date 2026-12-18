@@ -15,9 +15,10 @@ import { Router } from '@angular/router';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { flatten } from '@angular/compiler';
 import decode from 'jwt-decode';
-import { environment } from 'environments/environment';
-import axios from 'axios';
-import { HttpClient } from '@angular/common/http';
+import {
+  COUNTRY_SYNC_FAILED_MESSAGE,
+  CountrySyncService,
+} from 'app/shared/country-sync.service';
 
 @Component({
   selector: 'app-user-form',
@@ -75,7 +76,7 @@ export class UserFormComponent implements OnInit {
     private router: Router,
     private confirmationService: ConfirmationService,
     private userProxy: UsersControllerServiceProxy,
-    private http: HttpClient,
+    private countrySync: CountrySyncService,
   ) { }
 
   utypeid(event: any) {
@@ -393,7 +394,6 @@ export class UserFormComponent implements OnInit {
               this.user.userType = userType;
 
               this.coreatingUser = true;
-              const url = environment.baseSyncAPI + '/userone';
               this.serviceProxy
                 .createOneBaseUsersControllerUser(this.user)
                 .subscribe(
@@ -408,7 +408,7 @@ export class UserFormComponent implements OnInit {
                     }, 2000);
 
                     if (this.user.userType.id === 2) {
-                      await this.http.post<any[]>(url, res).subscribe();
+                      this.syncUserToCountryPortal(res.id);
                     }
                   },
                   (error) => {
@@ -490,8 +490,13 @@ export class UserFormComponent implements OnInit {
       });
   }
 
+  private syncUserToCountryPortal(id: number): void {
+    this.countrySync.syncUser(id).subscribe({
+      error: () => this.messageService.add(COUNTRY_SYNC_FAILED_MESSAGE),
+    });
+  }
+
   async deactivateUser() {
-    const url = environment.baseSyncAPI + '/userone';
     await this.userProxy
       .changeStatus(this.user.id, this.user.status == 0 ? 1 : 0)
       .subscribe(async (res) => {
@@ -502,8 +507,8 @@ export class UserFormComponent implements OnInit {
             }`,
         });
         this.user = res;
-        if(this.user.userType.id==2){
-          await this.http.post<any[]>(url, res).subscribe();
+        if (this.user.userType.id == 2) {
+          this.syncUserToCountryPortal(this.user.id);
         }
       });
 

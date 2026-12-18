@@ -10,7 +10,6 @@ import { NgForm } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import axios from 'axios';
 import { CountriesData } from 'countries-map';
-import { environment } from 'environments/environment';
 import * as moment from 'moment';
 import decode from 'jwt-decode';
 
@@ -33,7 +32,10 @@ import {
   Sector,
   ServiceProxy,
 } from 'shared/service-proxies/service-proxies';
-import { HttpClient } from '@angular/common/http';
+import {
+  COUNTRY_SYNC_FAILED_MESSAGE,
+  CountrySyncService,
+} from 'app/shared/country-sync.service';
 
 @Component({
   selector: 'app-view-country',
@@ -60,7 +62,6 @@ export class ViewCountryComponent implements OnInit, AfterViewInit {
   editCountryId: any;
   isNewCountry = true;
   arr: any[] = [];
-  url = environment.baseSyncAPI + '/countryone';
   selectCountry = 'Select a Country';
 
   cou: Country = new Country();
@@ -72,7 +73,7 @@ export class ViewCountryComponent implements OnInit, AfterViewInit {
   constructor(
     private router: Router,
     private route: ActivatedRoute,
-    private http: HttpClient,
+    private countrySync: CountrySyncService,
     private serviceProxy: ServiceProxy,
     private projectProxy: ProjectControllerServiceProxy,
     private cdr: ChangeDetectorRef,
@@ -237,7 +238,7 @@ export class ViewCountryComponent implements OnInit, AfterViewInit {
 
           }
           else{
-            await this.http.post<any[]>(this.url, res).subscribe();
+            this.syncCountryToCountryPortal(res.id);
           }
       },
         (err) => {
@@ -249,6 +250,12 @@ export class ViewCountryComponent implements OnInit, AfterViewInit {
             });
         }
       );
+  }
+
+  private syncCountryToCountryPortal(id: number): void {
+    this.countrySync.syncCountry(id).subscribe({
+      error: () => this.messageService.add(COUNTRY_SYNC_FAILED_MESSAGE),
+    });
   }
 
   onBackClick() {

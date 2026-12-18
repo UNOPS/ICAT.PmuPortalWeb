@@ -20,9 +20,10 @@ import {
   Sector,
 } from 'shared/service-proxies/service-proxies';
 import decode from 'jwt-decode';
-import axios from 'axios';
-import { environment } from 'environments/environment';
-import { HttpClient } from '@angular/common/http';
+import {
+  COUNTRY_SYNC_FAILED_MESSAGE,
+  CountrySyncService,
+} from 'app/shared/country-sync.service';
 @Component({
   selector: 'app-methodologies',
   templateUrl: './methodologies.component.html',
@@ -68,7 +69,7 @@ export class MethodologiesComponent implements OnInit, AfterViewInit {
     private confirmationService: ConfirmationService,
     private messageService: MessageService,
     private cdr: ChangeDetectorRef,
-    private http: HttpClient,
+    private countrySync: CountrySyncService,
   ) {}
 
   ngAfterViewInit(): void {
@@ -193,7 +194,6 @@ export class MethodologiesComponent implements OnInit, AfterViewInit {
   }
 
   async updateStatus(meth: Methodology, aprovalStatus: number) {
-    const url = environment.baseSyncAPI + '/methodologyone';
     await this.serviceProxy
       .updateOneBaseMethodologyControllerMethodology(meth.id, meth)
       .subscribe(
@@ -209,7 +209,7 @@ export class MethodologiesComponent implements OnInit, AfterViewInit {
                 : 'Data request sent successfully.',
             closable: true,
           });
-          await this.http.post<any[]>(url, meth).subscribe();
+          this.syncMethodologyToCountryPortal(meth.id);
         },
         (err) => {
           this.messageService.add({
@@ -242,6 +242,12 @@ export class MethodologiesComponent implements OnInit, AfterViewInit {
 
   isFirstPage(): boolean {
     return this.methodologies ? this.first === 0 : true;
+  }
+
+  private syncMethodologyToCountryPortal(id: number): void {
+    this.countrySync.syncMethodology(id).subscribe({
+      error: () => this.messageService.add(COUNTRY_SYNC_FAILED_MESSAGE),
+    });
   }
 
   onRedirect(meth: Methodology) {
