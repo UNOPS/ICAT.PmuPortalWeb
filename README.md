@@ -85,14 +85,9 @@ The environment variables should be declared in the files `environment.prod.ts` 
 
 ## Default Users
 
-Some default users are provided for the application test. The `Admin` user can create, edit or delete new users.
+The default users (`pmu_admin@unops.org` and `pmu_user@unops.org`) have no password until you set one. See "Default Users" in the PmuPortalService README.
 
-> We recommend deleting the default users before deploying the application to production.
-
-| Role      | Username  | Password | Description                          |
-| --------- | --------- | -------- | ------------------------------------ |
-| PMU Admin | pmu_admin | pmu1234  | User with administrative permissions |
-| PMU User  | pmu_user  | pmu1234  | Normal user                          |
+> Delete the default users before deploying the application to production.
 
 ## Dependencies
 
